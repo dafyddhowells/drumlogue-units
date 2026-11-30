@@ -1,0 +1,26 @@
+name: Prepare Sample Flip source
+on: [workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack verified effect files
+        run: |
+          python3 - <<'PY'
+          import gzip,json,pathlib
+          data=json.loads(gzip.decompress(pathlib.Path('.sample-flip-sources.json.gz').read_bytes()))
+          for name,content in data.items():
+              assert name.startswith('effects/sample_flip/') and '..' not in name
+              p=pathlib.Path(name)
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_text(content)
+          PY
+          rm .sample-flip-sources.json.gz
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add effects/sample_flip .sample-flip-sources.json.gz
+          git commit -m 'Add complete Sample Flip master effect source'
+          git push

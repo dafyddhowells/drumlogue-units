@@ -1,0 +1,30 @@
+name: Build Sample Flip effect
+on:
+  push:
+    paths:
+      - 'effects/sample_flip/**'
+      - '.github/workflows/build-sample-flip.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Korg logue SDK
+        run: |
+          git clone --depth 1 https://github.com/korginc/logue-sdk.git sdk
+          cd sdk && git submodule update --init --depth 1
+      - name: Get Korg build kit
+        run: |
+          docker pull xiashj/logue-sdk:latest || (cd sdk/docker && ./build_image.sh)
+      - name: Build Sample Flip master effect
+        run: |
+          cp -r sdk/platform/drumlogue/dummy-masterfx sdk/platform/drumlogue/sample_flip
+          cp effects/sample_flip/*.c effects/sample_flip/*.cc effects/sample_flip/*.h effects/sample_flip/config.mk sdk/platform/drumlogue/sample_flip/
+          (cd sdk && ./docker/run_cmd.sh build drumlogue/sample_flip)
+          mkdir -p out
+          cp sdk/platform/drumlogue/sample_flip/*.drmlgunit out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sample-flip-effect
+          path: out/*.drmlgunit
